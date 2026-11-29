@@ -715,8 +715,6 @@ bool validarAgendamentos(const String& jsonPayload) {
   }
 
   for (size_t i = 0; i < array.size(); i++) {
-    if (i == 0) break;
-
     for (size_t j = 0; j < i; j++) {
       JsonObject atual = array[i].as<JsonObject>();
       JsonObject anterior = array[j].as<JsonObject>();
