@@ -36,6 +36,7 @@ export default function WifiPetFeeder() {
   } = useFeeds();
   const { status, enviarComando, presenca } = useMqtt();
 
+  const [menuConfiguracaoVisible, setMenuConfiguracaoVisible] = useState(false);
   const [manualFeedVisible, setManualFeedVisible] = useState(false);
   const [manualFeedTime, setManualFeedTime] = useState(5);
   const [selectedFeed, setSelectedFeed] = useState<Feed | null>(null);
@@ -164,7 +165,10 @@ export default function WifiPetFeeder() {
       <StatusBar barStyle="dark-content" />
 
       <View style={styles.greenArea}>
-        <Pressable style={styles.settingsButton}>
+        <Pressable
+          style={styles.settingsButton}
+          onPress={() => setMenuConfiguracaoVisible(true)}
+        >
           <Feather name="settings" size={20} color="#087D6B" />
         </Pressable>
         <Pressable style={styles.layersButton}>
@@ -181,6 +185,35 @@ export default function WifiPetFeeder() {
           <Text style={styles.manualText}>Manual Feed</Text>
         </Pressable>
       </View>
+
+      <Modal
+        visible={menuConfiguracaoVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuConfiguracaoVisible(false)}
+      >
+        <View style={styles.menuBackground}>
+          <Pressable
+            style={styles.menuOverlay}
+            onPress={() => setMenuConfiguracaoVisible(false)}
+          />
+
+          <View style={styles.sideMenu}>
+            <Text style={styles.menuTitle}>Configurações</Text>
+
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => {
+                setMenuConfiguracaoVisible(false);
+                router.push("/configuracao-wifi");
+              }}
+            >
+              <Feather name="wifi" size={20} color="#087D6B" />
+              <Text style={styles.menuItemText}>Configurar Wi-Fi</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       <View style={styles.statusContainer}>
         <View
@@ -542,5 +575,44 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: "#666",
+  },
+
+  menuBackground: {
+    flex: 1,
+    flexDirection: "row",
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+
+  menuOverlay: {
+    ...StyleSheet.absoluteFill,
+  },
+
+  sideMenu: {
+    width: "75%",
+    maxWidth: 300,
+    height: "100%",
+    backgroundColor: "#FFFFFF",
+    paddingTop: 60,
+    paddingHorizontal: 20,
+    elevation: 10,
+  },
+
+  menuTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#333333",
+    marginBottom: 25,
+  },
+
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 15,
+    gap: 12,
+  },
+
+  menuItemText: {
+    fontSize: 16,
+    color: "#333333",
   },
 });

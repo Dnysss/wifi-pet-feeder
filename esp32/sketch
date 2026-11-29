@@ -1,4 +1,5 @@
 #include <WiFi.h>
+#include <WebServer.h>
 #include <PubSubClient.h>
 #include <AccelStepper.h>
 #include <WiFiClientSecure.h>
@@ -6,11 +7,11 @@
 #include <ArduinoJson.h>
 #include "time.h"
 
-//CONFIGURACAO DO WIFI
-const char* WIFI_SSID = "";
-const char* WIFI_PASSWORD = "";
-
-
+//CONFIGURACAO DO PONTO DE ACESSO DO ESP32
+const char* AP_SSID = "Alimentador-ESP32";
+const char* AP_PASSWORD = "alimentador123";
+// SERVIDOR HTTP PARA CONFIGURACAO DO WI-FI
+WebServer servidorHTTP(80);
 
 //HIVEMQ CLOUD CREDENCIAIS
 const char* MQTT_BROKER = "";
@@ -102,6 +103,63 @@ bool salvarRegistroAgendamentos(
   uint32_t revision,
   const String& feedsJSON
 );
+void iniciarPontoDeAcesso();
+void iniciarServidorHTTP();
+void receberConfiguracaoWiFi();
+
+//RECEBER AS CREDENCIAIS ENVIADAS PELO APLICATIVO
+void receberConfiguracaoWiFi() {
+  if (!servidorHTTP.hasArg("plain")) {
+    servidorHTTP.send(400, "application/json",
+      "{\"sucesso\":false,\"mensagem\":\"Dados nao recebidos\"}");
+    return;
+  }
+
+  JsonDocument documento;
+  DeserializationError erro =
+    deserializeJson(documento, servidorHTTP.arg("plain"));
+
+  if (erro) {
+    servidorHTTP.send(400, "application/json",
+      "{\"sucesso\":false,\"mensagem\":\"JSON invalido\"}");
+    return;
+  }
+
+  String ssid = documento["ssid"] | "";
+  String senha = documento["senha"] | "";
+
+  if (ssid.length() == 0 || senha.length() == 0) {
+    servidorHTTP.send(400, "application/json",
+      "{\"sucesso\":false,\"mensagem\":\"SSID e senha sao obrigatorios\"}");
+    return;
+  }
+
+  Preferences preferencias;
+  preferencias.begin("wifi-config", false);
+  preferencias.putString("ssid", ssid);
+  preferencias.putString("senha", senha);
+  preferencias.end();
+
+  servidorHTTP.send(200, "application/json",
+    "{\"sucesso\":true,\"mensagem\":\"Credenciais recebidas\"}");
+
+  Serial.println("Novas credenciais Wi-Fi recebidas!");
+  Serial.print("SSID: ");
+  Serial.println(ssid);
+
+  WiFi.begin(ssid.c_str(), senha.c_str());
+}
+
+
+// INICIA O SERVIDOR HTTP
+void iniciarServidorHTTP() {
+  servidorHTTP.on("/configurar", HTTP_POST, receberConfiguracaoWiFi);
+
+  servidorHTTP.begin();
+
+  Serial.println("Servidor HTTP iniciado!");
+  Serial.println("Endereco: http://192.168.4.1");
+}
 
 void setup() {
   Serial.begin(115200);
@@ -122,8 +180,11 @@ void setup() {
   mqttClient.setBufferSize(2048);
 
   // confg do wifi
-  WiFi.mode(WIFI_STA);
+  WiFi.mode(WIFI_AP_STA);
   WiFi.setAutoReconnect(true);
+  //inicia a rede propria do ESP32
+  iniciarPontoDeAcesso();
+  iniciarServidorHTTP();
 
   //conexoes de rede e hora
   conectarWiFi();
@@ -137,6 +198,7 @@ void setup() {
 void loop() {
   //cerifica e tenta recuperar a conexao
   conectarWiFi();
+  servidorHTTP.handleClient();
 
   static bool wifiAnterior = false;
   bool wifiAtual = (WiFi.status() == WL_CONNECTED);
@@ -195,16 +257,37 @@ void loop() {
   }
 }
 
+//INICIA A REDE WIFI PROPRIA DO ESP32
+void iniciarPontoDeAcesso() {
+  Serial.println("\n================================");
+  Serial.println("INICIANDO PONTO DE ACESSO...");
+
+  bool iniciado = WiFi.softAP(AP_SSID, AP_PASSWORD);
+
+  if (iniciado) {
+    Serial.println("PONTO DE ACESSO INICIADO!");
+    Serial.print("Nome da rede: ");
+    Serial.println(AP_SSID);
+
+    Serial.print("IP de configuracao: ");
+    Serial.println(WiFi.softAPIP());
+  } else {
+    Serial.println("ERRO AO INICIAR PONTO DE ACESSO!");
+  }
+
+  Serial.println("================================");
+}
+
 // REDE E NTP PROTOCOLO DE TEMPO
 void conectarWiFi() {
- //se tiver conectado não precisa tentar novamente
+  //se tiver conectado n precisa tentar novamente
   if (WiFi.status() == WL_CONNECTED) {
     return;
   }
 
   unsigned long agora = millis();
 
-  //aguarda intervalo entre as tentativas
+  //aguarda o intervalo entre as tentativas
   if (!primeiraTentativaWiFi &&
       agora - ultimaTentativaWiFi < INTERVALO_WIFI) {
     return;
@@ -213,11 +296,29 @@ void conectarWiFi() {
   primeiraTentativaWiFi = false;
   ultimaTentativaWiFi = agora;
 
-  Serial.println("Iniciando conexão com o Wi-Fi...");
+  //recupera as credenciais salvas na memoria NVS
+  Preferences preferencias;
 
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  preferencias.begin("wifi-config", true);
+
+  String ssid = preferencias.getString("ssid", "");
+  String senha = preferencias.getString("senha", "");
+
+  preferencias.end();
+
+  // Sem credenciais, permanece no ponto de acesso
+  if (ssid.length() == 0) {
+    Serial.println("Nenhuma rede Wi-Fi configurada.");
+    return;
+  }
+
+  Serial.println("================================");
+  Serial.println("Iniciando conexão com a rede salva...");
+  Serial.print("SSID: ");
+  Serial.println(ssid);
+
+  WiFi.begin(ssid.c_str(), senha.c_str());
 }
-
 
 void setupNTP() {
  configTime(
@@ -230,37 +331,20 @@ void setupNTP() {
   Serial.println("Aguardando sincronização em segundo plano...");
 }
 
-//COMUNICACAO MQTT
-void publicarStatus(const char* status) {
- if (mqttClient.connected()) {
-   mqttClient.publish(MQTT_TOPIC_STATUS, status);
-   Serial.print("Status enviado: ");
-   Serial.println(status);
- }
-}
-
-
 void conectarMQTT() {
- //verifica se o wifi ta conectado
+  // Verifica se o Wi-Fi está conectado
   if (WiFi.status() != WL_CONNECTED) {
     return;
   }
 
-  //aguarda a sincronizacao da hora antes da tls
-  time_t agora = time(nullptr);
-
-  if (agora < 1700000000) {
-    return;
-  }
-
-  //nao tenta conectar se ja tiver conectado
+  // Não tenta conectar se já estiver conectado
   if (mqttClient.connected()) {
     return;
   }
 
   unsigned long agora = millis();
 
-  //aguarda o intervalo entre as tentativas
+  // Aguarda o intervalo entre as tentativas
   if (!primeiraTentativaMQTT &&
       agora - ultimaTentativaMQTT < INTERVALO_MQTT) {
     return;
@@ -288,7 +372,7 @@ void conectarMQTT() {
     Serial.println("MQTT CONECTADO COM TLS!");
     Serial.println("================================");
 
-    //informar se o esp ta online
+    // Informa que o ESP32 está online
     mqttClient.publish(MQTT_TOPIC_PRESENCA, "online", true);
 
     mqttClient.subscribe(MQTT_TOPIC_COMANDO);
@@ -311,6 +395,15 @@ void conectarMQTT() {
     Serial.println(mqttClient.state());
     Serial.println("Tentando novamente em 5 segundos...");
   }
+}
+
+//COMUNICACAO MQTT
+void publicarStatus(const char* status) {
+ if (mqttClient.connected()) {
+   mqttClient.publish(MQTT_TOPIC_STATUS, status);
+   Serial.print("Status enviado: ");
+   Serial.println(status);
+ }
 }
 
 void publicarAckAgendamentos(

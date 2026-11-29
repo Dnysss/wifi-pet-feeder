@@ -30,6 +30,13 @@ export default function RootLayout() {
             headerShown: false,
           }}
         />
+
+        <Stack.Screen
+          name="configuracao-wifi"
+          options={{
+            headerShown: false,
+          }}
+        />
       </Stack>
     </FeedsProvider>
   );
