@@ -36,8 +36,17 @@ const DAYS = [
 ];
 
 export default function Repeat() {
-  const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const params = useLocalSearchParams();
+  const editFeedParam =
+    typeof params.editFeed === "string" ? params.editFeed : undefined;
+  const editingFeed = editFeedParam ? JSON.parse(editFeedParam) : null;
+  const [selectedDays, setSelectedDays] = useState<string[]>(() => {
+    if (typeof params.days === "string") {
+      return JSON.parse(params.days);
+    }
+
+    return editingFeed?.days ?? [];
+  });
 
   function toggleDay(dayId: string) {
     setSelectedDays((currentDays) => {
@@ -62,6 +71,7 @@ export default function Repeat() {
         days: JSON.stringify(selectedDays),
         hour: String(params.hour ?? 8),
         minute: String(params.minute ?? 0),
+        ...(editFeedParam ? { editFeed: editFeedParam } : {}),
       },
     });
   }

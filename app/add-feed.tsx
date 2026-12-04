@@ -28,19 +28,31 @@ const DAYS = [
 export default function AddFeed() {
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const params = useLocalSearchParams();
+  //verifica se a tela recebeu um agendamento para ediçao
+  const editFeedParam =
+    typeof params.editFeed === "string" ? params.editFeed : undefined;
+  const editingFeed = editFeedParam ? JSON.parse(editFeedParam) : null;
+  const [hour, setHour] = useState(
+    editingFeed
+      ? Number(editingFeed.time.split(":")[0])
+      : params.hour
+        ? Number(params.hour)
+        : 8,
+  );
 
-  const [hour, setHour] = useState(params.hour ? Number(params.hour) : 8);
   const [minute, setMinute] = useState(
-    params.minute ? Number(params.minute) : 0,
+    editingFeed
+      ? Number(editingFeed.time.split(":")[1])
+      : params.minute
+        ? Number(params.minute)
+        : 0,
   );
   const [feedVisible, setFeedVisible] = useState(false);
-  const [feedTime, setFeedTime] = useState(5);
-  const [tempFeedTime, setTempFeedTime] = useState(5);
-
+  const [feedTime, setFeedTime] = useState(editingFeed?.portions ?? 5);
+  const [tempFeedTime, setTempFeedTime] = useState(editingFeed?.portions ?? 5);
   const selectedDays: string[] = params.days
     ? JSON.parse(params.days as string)
-    : [];
-
+    : (editingFeed?.days ?? []);
   const getRepeatText = () => {
     if (selectedDays.length === 0) return "Selecionar dias";
     return DAYS.filter((d) => selectedDays.includes(d.id))
@@ -53,18 +65,26 @@ export default function AddFeed() {
       setSnackbarVisible(true);
       return;
     }
+
     const selectedTime = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+
+    const feedData = {
+      ...(editingFeed ? { id: editingFeed.id } : {}),
+      time: selectedTime,
+      days: selectedDays,
+      portions: feedTime,
+      enabled: editingFeed ? editingFeed.enabled : true,
+    };
 
     router.replace({
       pathname: "/",
-      params: {
-        newFeed: JSON.stringify({
-          time: selectedTime,
-          days: selectedDays,
-          portions: feedTime,
-          enabled: true,
-        }),
-      },
+      params: editingFeed
+        ? {
+            updatedFeed: JSON.stringify(feedData),
+          }
+        : {
+            newFeed: JSON.stringify(feedData),
+          },
     });
   };
 
@@ -80,7 +100,9 @@ export default function AddFeed() {
           <Ionicons name="chevron-back" size={24} color="#222" />
           <Text style={styles.cancelText}>Cancelar</Text>
         </Pressable>
-        <Text style={styles.headerTitle}>Alimentação</Text>
+        <Text style={styles.headerTitle}>
+          {editingFeed ? "Editar alimentação" : "Alimentação"}
+        </Text>
         <Pressable style={styles.saveButton} onPress={handleSave}>
           <Text style={styles.saveText}>Salvar</Text>
         </Pressable>
@@ -164,6 +186,8 @@ export default function AddFeed() {
             params: {
               hour: String(hour),
               minute: String(minute),
+              days: JSON.stringify(selectedDays),
+              ...(editFeedParam ? { editFeed: editFeedParam } : {}),
             },
           })
         }

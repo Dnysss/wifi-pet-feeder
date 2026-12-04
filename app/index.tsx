@@ -29,6 +29,7 @@ export default function WifiPetFeeder() {
   const {
     feeds,
     addFeed,
+    updateFeed,
     toggleFeed,
     removeFeed,
     salvando,
@@ -41,6 +42,7 @@ export default function WifiPetFeeder() {
   const [manualFeedTime, setManualFeedTime] = useState(5);
   const [selectedFeed, setSelectedFeed] = useState<Feed | null>(null);
   const ultimoNewFeedProcessado = useRef<string | null>(null);
+  const ultimoEditFeedProcessado = useRef<string | null>(null);
 
   const alimentadorOnline = presenca === "online";
   const mqttService = MqttService.getInstance();
@@ -128,6 +130,69 @@ export default function WifiPetFeeder() {
       console.error("Erro ao ler parâmetro:", error);
     }
   }, [params.newFeed, alimentadorOnline, addFeed, feeds.length]);
+
+  //le parametros da rota quando um agendamento eh editado
+  useEffect(() => {
+    const parametro = params.updatedFeed;
+
+    if (typeof parametro !== "string" || !parametro) {
+      return;
+    }
+
+    //impede processar duas vezes a mesma edicao
+    if (ultimoEditFeedProcessado.current === parametro) {
+      return;
+    }
+
+    ultimoEditFeedProcessado.current = parametro;
+
+    //remove o parametro da rota
+    router.setParams({ updatedFeed: undefined });
+
+    try {
+      const parsedData = JSON.parse(parametro);
+
+      if (!parsedData.id) {
+        console.error("Agendamento editado sem ID.");
+        return;
+      }
+
+      const updatedFeedData: Feed = {
+        id: parsedData.id,
+        time: parsedData.time,
+        portions: Number(parsedData.portions),
+        enabled: parsedData.enabled,
+        days: Array.isArray(parsedData.days) ? parsedData.days : [],
+      };
+
+      if (!mqttService.espEstaOnline()) {
+        Alert.alert(
+          "Alimentador desconectado",
+          "Não foi possível atualizar porque o alimentador está offline.",
+        );
+        return;
+      }
+
+      void (async () => {
+        try {
+          await updateFeed(updatedFeedData.id, updatedFeedData);
+
+          console.log(
+            "Agendamento atualizado e confirmado pelo ESP32:",
+            updatedFeedData.id,
+          );
+        } catch (error) {
+          if (error instanceof SalvamentoPendenteError) {
+            console.warn("Edição enviada. Aguardando confirmação pela NVS.");
+          } else {
+            console.error("Falha ao editar agendamento:", error);
+          }
+        }
+      })();
+    } catch (error) {
+      console.error("Erro ao ler parâmetro de edição:", error);
+    }
+  }, [params.updatedFeed, updateFeed]);
 
   const handleDeleteFeed = () => {
     if (!selectedFeed) return;
@@ -375,11 +440,18 @@ export default function WifiPetFeeder() {
               <Pressable
                 style={styles.editButton}
                 onPress={() => {
-                  if (!verificarConexao()) return;
+                  if (!verificarConexao() || !selectedFeed) return;
+
+                  const feedParaEditar = selectedFeed;
 
                   setSelectedFeed(null);
 
-                  //futuramente tela de edicao
+                  router.push({
+                    pathname: "/add-feed",
+                    params: {
+                      editFeed: JSON.stringify(feedParaEditar),
+                    },
+                  });
                 }}
               >
                 <Text style={styles.editButtonText}>Editar</Text>

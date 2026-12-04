@@ -7,7 +7,10 @@ import {
   useState,
 } from "react";
 
-import { MqttService, SalvamentoPendenteError } from "@/services/mqtt/MqttService";
+import {
+  MqttService,
+  SalvamentoPendenteError,
+} from "@/services/mqtt/MqttService";
 import { Feed } from "@/types/feed";
 import { Alert } from "react-native";
 
@@ -15,6 +18,7 @@ type FeedsContextData = {
   feeds: Feed[];
   salvando: boolean;
   statusSincronizacao: StatusSincronizacao;
+  updateFeed: (id: string, dadosAtualizados: Feed) => Promise<void>;
   addFeed: (novoFeed: Feed) => Promise<void>;
   toggleFeed: (id: string) => Promise<void>;
   removeFeed: (id: string) => Promise<void>;
@@ -111,6 +115,14 @@ export function FeedsProvider({ children }: FeedsProviderProps) {
     await atualizarESincronizar(atualizados);
   };
 
+  const updateFeed = async (id: string, dadosAtualizados: Feed) => {
+    const atualizados = feedsRef.current.map((item) =>
+      item.id === id ? { ...dadosAtualizados, id } : item,
+    );
+
+    await atualizarESincronizar(atualizados);
+  };
+
   const toggleFeed = async (id: string) => {
     const atualizados = feedsRef.current.map((item) =>
       item.id === id ? { ...item, enabled: !item.enabled } : item,
@@ -171,6 +183,7 @@ export function FeedsProvider({ children }: FeedsProviderProps) {
         feeds,
         salvando,
         addFeed,
+        updateFeed,
         toggleFeed,
         removeFeed,
         statusSincronizacao,
