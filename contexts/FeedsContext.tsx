@@ -108,10 +108,42 @@ export function FeedsProvider({ children }: FeedsProviderProps) {
     }
   };
 
+  const possuiHorarioDuplicado = (lista: Feed[]): boolean => {
+    for (let i = 0; i < lista.length; i++) {
+      for (let j = i + 1; j < lista.length; j++) {
+        const primeiro = lista[i];
+        const segundo = lista[j];
+
+        if (primeiro.time !== segundo.time) {
+          continue;
+        }
+
+        const mesmoDia = primeiro.days.some((dia) =>
+          segundo.days.includes(dia),
+        );
+
+        if (mesmoDia) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  };
+
   const addFeed = async (novoFeed: Feed) => {
     console.log("ADD FEED CHAMADO:", novoFeed);
 
     const atualizados = [...feedsRef.current, novoFeed];
+
+    if (possuiHorarioDuplicado(atualizados)) {
+      Alert.alert(
+        "Horário duplicado",
+        "Já existe um agendamento para esse horário em um dos dias selecionados.",
+      );
+      return;
+    }
+
     await atualizarESincronizar(atualizados);
   };
 
@@ -119,6 +151,14 @@ export function FeedsProvider({ children }: FeedsProviderProps) {
     const atualizados = feedsRef.current.map((item) =>
       item.id === id ? { ...dadosAtualizados, id } : item,
     );
+
+    if (possuiHorarioDuplicado(atualizados)) {
+      Alert.alert(
+        "Horário duplicado",
+        "Já existe um agendamento para esse horário em um dos dias selecionados.",
+      );
+      return;
+    }
 
     await atualizarESincronizar(atualizados);
   };

@@ -714,6 +714,46 @@ bool validarAgendamentos(const String& jsonPayload) {
     }
   }
 
+  //verificar horarios duplicados
+  for (size_t i = 0; i < array.size(); i++) {
+    JsonObject atual = array[i].as<JsonObject>();
+
+    String horarioAtual = atual["time"].as<String>();
+    JsonArray diasAtuais = atual["days"].as<JsonArray>();
+
+    for (size_t j = i + 1; j < array.size(); j++) {
+      JsonObject proximo = array[j].as<JsonObject>();
+
+      String proximoHorario = proximo["time"].as<String>();
+
+      // Se os horarios forem diferentes, passa para o proximo
+      if (horarioAtual != proximoHorario) {
+        continue;
+      }
+
+      JsonArray proximosDias = proximo["days"].as<JsonArray>();
+
+      // Verifica se existe algum dia em comum
+      for (JsonVariant diaAtual : diasAtuais) {
+        for (JsonVariant proximoDia : proximosDias) {
+
+          if (diaAtual.as<String>() == proximoDia.as<String>()) {
+            Serial.println("================================");
+            Serial.println("ERRO: HORARIO DUPLICADO!");
+            Serial.print("Horario: ");
+            Serial.println(horarioAtual);
+            Serial.print("Dia: ");
+            Serial.println(diaAtual.as<String>());
+            Serial.println("Agendamentos rejeitados.");
+            Serial.println("================================");
+
+            return false;
+          }
+        }
+      }
+    }
+  }
+  //verificar ids duplicados
   for (size_t i = 0; i < array.size(); i++) {
     for (size_t j = 0; j < i; j++) {
       JsonObject atual = array[i].as<JsonObject>();

@@ -12,6 +12,8 @@ import {
 import { Snackbar } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useFeeds } from "@/hooks/useFeeds";
+
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const FEED_TIMES = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -26,6 +28,10 @@ const DAYS = [
 ];
 
 export default function AddFeed() {
+  const { feeds } = useFeeds();
+  const [mensagemErro, setMensagemErro] = useState(
+    "Selecione pelo menos um dia da semana para agendar a alimentação.",
+  );
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const params = useLocalSearchParams();
   //verifica se a tela recebeu um agendamento para ediçao
@@ -64,11 +70,34 @@ export default function AddFeed() {
 
   const handleSave = () => {
     if (selectedDays.length === 0) {
+      setMensagemErro(
+        "Selecione pelo menos um dia da semana para agendar a alimentação.",
+      );
       setSnackbarVisible(true);
       return;
     }
 
     const selectedTime = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+    //vrifica se existe outro agendamento no mesmo horario
+    const horarioDuplicado = feeds.some((feed) => {
+      //ignora o agendamento durante a ediçao
+      if (editingFeed && feed.id === editingFeed.id) {
+        return false;
+      }
+
+      const mesmoHorario = feed.time === selectedTime;
+      const mesmoDia = feed.days.some((dia) => selectedDays.includes(dia));
+
+      return mesmoHorario && mesmoDia;
+    });
+
+    if (horarioDuplicado) {
+      setMensagemErro(
+        `Já existe um agendamento às ${selectedTime} em um dos dias selecionados.`,
+      );
+      setSnackbarVisible(true);
+      return;
+    }
 
     const feedData = {
       ...(editingFeed ? { id: editingFeed.id } : {}),
@@ -292,7 +321,7 @@ export default function AddFeed() {
           onPress: () => setSnackbarVisible(false),
         }}
       >
-        Selecione pelo menos um dia da semana para agendar a alimentação.
+        {mensagemErro}
       </Snackbar>
     </SafeAreaView>
   );
