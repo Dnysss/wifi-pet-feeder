@@ -63,7 +63,7 @@ struct FeedSchedule {
   char id[80];
  int hour;
  int minute;
- int duration;
+ int durationSeconds;
  bool enabled;
  char days[7][4];
  int daysCount;
@@ -637,7 +637,7 @@ bool validarAgendamentos(const String& jsonPayload) {
     // Validar campos obrigatorios
     if (!obj["id"].is<const char*>() ||
         !obj["time"].is<const char*>() ||
-        !obj["portions"].is<int>() ||
+        !obj["durationSeconds"].is<int>() ||
         !obj["enabled"].is<bool>() ||
         !obj["days"].is<JsonArray>()) {
       Serial.println("ERRO: Campos ausentes ou invalidos.");
@@ -646,7 +646,7 @@ bool validarAgendamentos(const String& jsonPayload) {
 
     String id = obj["id"].as<String>();
     String horario = obj["time"].as<String>();
-    int duracao = obj["portions"].as<int>();
+    int durationSeconds = obj["durationSeconds"].as<int>();
 
     if (id.isEmpty() || id.length() >= 80) {
       Serial.println("ERRO: ID invalido.");
@@ -667,7 +667,7 @@ bool validarAgendamentos(const String& jsonPayload) {
     int minuto = horario.substring(3, 5).toInt();
 
     if (hora > 23 || minuto > 59 ||
-        duracao < 1 || duracao > 60) {
+        durationSeconds < 1 || durationSeconds > 60) {
       Serial.println("ERRO: Horario ou duracao fora do limite.");
       return false;
     }
@@ -1037,7 +1037,7 @@ bool processarJSONAgendamentos(const String& jsonPayload) {
     schedule.hour = horario.substring(0, 2).toInt();
     schedule.minute = horario.substring(3, 5).toInt();
 
-    schedule.duration = obj["portions"].as<int>();
+    schedule.durationSeconds = obj["durationSeconds"].as<int>();
     schedule.enabled = obj["enabled"].as<bool>();
 
     JsonArray daysArray = obj["days"].as<JsonArray>();
@@ -1103,7 +1103,7 @@ bool processarJSONAgendamentos(const String& jsonPayload) {
 
     Serial.printf(
       "   Duracao: %d segundos\n",
-      schedules[i].duration
+      schedules[i].durationSeconds
     );
 
     Serial.print("   Status: ");
@@ -1186,12 +1186,12 @@ void verificarAgendamentosLocais() {
 
         Serial.printf(
           "Duracao: %d segundos\n",
-          schedules[i].duration
+          schedules[i].durationSeconds
         );
 
         Serial.println("================================");
 
-        acionarMotorPorSegundos(schedules[i].duration);
+        acionarMotorPorSegundos(schedules[i].durationSeconds);
       }
     }
   }

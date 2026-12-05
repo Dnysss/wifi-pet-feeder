@@ -48,8 +48,10 @@ export default function AddFeed() {
         : 0,
   );
   const [feedVisible, setFeedVisible] = useState(false);
-  const [feedTime, setFeedTime] = useState(editingFeed?.portions ?? 5);
-  const [tempFeedTime, setTempFeedTime] = useState(editingFeed?.portions ?? 5);
+  const [feedTime, setFeedTime] = useState(editingFeed?.durationSeconds ?? 5);
+  const [tempFeedTime, setTempFeedTime] = useState(
+    editingFeed?.durationSeconds ?? 5,
+  );
   const selectedDays: string[] = params.days
     ? JSON.parse(params.days as string)
     : (editingFeed?.days ?? []);
@@ -72,7 +74,7 @@ export default function AddFeed() {
       ...(editingFeed ? { id: editingFeed.id } : {}),
       time: selectedTime,
       days: selectedDays,
-      portions: feedTime,
+      durationSeconds: feedTime,
       enabled: editingFeed ? editingFeed.enabled : true,
     };
 

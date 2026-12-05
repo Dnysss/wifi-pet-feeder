@@ -2,7 +2,7 @@
 export type Feed = {
   id: string;
   time: string;
-  portions: number;
+  durationSeconds: number;
   enabled: boolean;
   days: string[];
 };

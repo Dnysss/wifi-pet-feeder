@@ -84,7 +84,7 @@ export default function WifiPetFeeder() {
       const newFeedData: Feed = {
         id: parsedData.id || Date.now().toString(),
         time: parsedData.time || "00:00",
-        portions: Number(parsedData.portions) || 5,
+        durationSeconds: Number(parsedData.durationSeconds) || 5,
         enabled: parsedData.enabled ?? true,
         days: Array.isArray(parsedData.days) ? parsedData.days : [],
       };
@@ -160,7 +160,7 @@ export default function WifiPetFeeder() {
       const updatedFeedData: Feed = {
         id: parsedData.id,
         time: parsedData.time,
-        portions: Number(parsedData.portions),
+        durationSeconds: Number(parsedData.durationSeconds),
         enabled: parsedData.enabled,
         days: Array.isArray(parsedData.days) ? parsedData.days : [],
       };
@@ -320,7 +320,7 @@ export default function WifiPetFeeder() {
               key={feed.id}
               time={feed.time}
               days={Array.isArray(feed.days) ? feed.days.join(", ") : feed.days}
-              portions={feed.portions}
+              durationSeconds={feed.durationSeconds}
               enabled={feed.enabled}
               onToggle={async () => {
                 if (!verificarConexao()) return;
@@ -432,7 +432,7 @@ export default function WifiPetFeeder() {
                     : selectedFeed.days}
                 </Text>
                 <Text style={styles.modalSubtitle}>
-                  Duração: {selectedFeed.portions} segundos
+                  Duração: {selectedFeed.durationSeconds} segundos
                 </Text>
               </>
             )}

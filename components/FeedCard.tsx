@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 type FeedCardProps = {
   time: string;
   days: string;
-  portions: number;
+  durationSeconds: number;
   enabled: boolean;
   onToggle: () => void;
   onPress: () => void;
@@ -12,7 +12,7 @@ type FeedCardProps = {
 export default function FeedCard({
   time,
   days,
-  portions,
+  durationSeconds,
   enabled,
   onToggle,
   onPress,
@@ -23,7 +23,9 @@ export default function FeedCard({
 
       <Text style={styles.feedDays}>{days}</Text>
 
-      <Text style={styles.feedPortions}>Feed: {portions} Porções</Text>
+      <Text style={styles.feedPortions}>
+        Duração: {durationSeconds} segundos
+      </Text>
 
       <View style={styles.switchContainer}>
         <Switch

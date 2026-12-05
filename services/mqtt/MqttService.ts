@@ -365,9 +365,9 @@ export class MqttService implements IMqttService {
           item.id.trim() === "" ||
           typeof item.time !== "string" ||
           !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time) ||
-          !Number.isInteger(item.portions) ||
-          item.portions < 1 ||
-          item.portions > 60 ||
+          !Number.isInteger(item.durationSeconds) ||
+          item.durationSeconds < 1 ||
+          item.durationSeconds > 60 ||
           typeof item.enabled !== "boolean" ||
           !Array.isArray(item.days) ||
           item.days.length < 1 ||
@@ -393,7 +393,7 @@ export class MqttService implements IMqttService {
       const feeds: Feed[] = dados.feeds.map((item: any) => ({
         id: item.id,
         time: item.time,
-        portions: item.portions,
+        durationSeconds: item.durationSeconds,
         enabled: item.enabled,
         days: item.days,
       }));
@@ -558,9 +558,9 @@ export class MqttService implements IMqttService {
           ids.has(feed.id) ||
           typeof feed.time !== "string" ||
           !/^([01]\d|2[0-3]):[0-5]\d$/.test(feed.time) ||
-          !Number.isInteger(Number(feed.portions)) ||
-          Number(feed.portions) < 1 ||
-          Number(feed.portions) > 60 ||
+          !Number.isInteger(Number(feed.durationSeconds)) ||
+          Number(feed.durationSeconds) < 1 ||
+          Number(feed.durationSeconds) > 60 ||
           typeof feed.enabled !== "boolean" ||
           !Array.isArray(feed.days) ||
           feed.days.length < 1 ||
@@ -591,7 +591,7 @@ export class MqttService implements IMqttService {
         feeds: feeds.map((item) => ({
           id: item.id,
           time: item.time,
-          portions: Number(item.portions),
+          durationSeconds: Number(item.durationSeconds),
           enabled: item.enabled,
           days: [...item.days],
         })),
@@ -680,7 +680,7 @@ export class MqttService implements IMqttService {
 
       return (
         feed.time === outro.time &&
-        Number(feed.portions) === Number(outro.portions) &&
+        Number(feed.durationSeconds) === Number(outro.durationSeconds) &&
         feed.enabled === outro.enabled &&
         JSON.stringify(diasA) === JSON.stringify(diasB)
       );
